@@ -53,7 +53,8 @@ function drawCenteredWrappedText(
   padX: number,
   lineHeight: number,
   fontSize: number,
-  fontFamily: string
+  fontFamily: string,
+  enableShadow = true
 ) {
   ctx.save();
   ctx.textAlign = 'left';
@@ -66,7 +67,7 @@ function drawCenteredWrappedText(
 
   for (const seg of segments) {
     const tokens = seg.text.split(/(\s+)/);
-    ctx.font = `${seg.bold ? '700' : '500'} ${fontSize}px ${fontFamily}`;
+    ctx.font = `${seg.bold ? '800' : '700'} ${fontSize}px ${fontFamily}`;
 
     for (const token of tokens) {
       if (!token) continue;
@@ -99,11 +100,18 @@ function drawCenteredWrappedText(
   const totalTextH = lines.length * lineHeight - (lineHeight - fontSize);
   let y = boxY + Math.max(8, (boxH - totalTextH) / 2);
 
+  if (enableShadow) {
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetX = 1;
+    ctx.shadowOffsetY = 1;
+  }
+
   for (const line of lines) {
     const lineW = line.reduce((acc, t) => acc + t.width, 0);
     let x = boxX + (boxW - lineW) / 2;
     for (const tok of line) {
-      ctx.font = `${tok.bold ? '700' : '500'} ${fontSize}px ${fontFamily}`;
+      ctx.font = `${tok.bold ? '800' : '700'} ${fontSize}px ${fontFamily}`;
       ctx.fillStyle = tok.color;
       ctx.fillText(tok.text, x, y);
       x += tok.width;

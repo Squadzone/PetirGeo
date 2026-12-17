@@ -20,7 +20,7 @@ export interface ExportMp4Options {
   signal?: AbortSignal;
 }
 
-const TARGET_BITRATE_BPS = 297_000;
+const TARGET_BITRATE_BPS = 440_000;
 
 function getExportDimensions(): { width: number; height: number } {
   return { width: 1080, height: 1080 };
@@ -79,6 +79,7 @@ async function exportViaWebCodecs(
     width,
     height,
     bitrate: TARGET_BITRATE_BPS,
+    bitrateMode: 'constant',
     framerate: fps,
     latencyMode: 'quality',
   });
@@ -156,16 +157,16 @@ async function exportViaWebCodecs(
     muxer.finalize();
     const rawVideoBlob = new Blob([target.buffer], { type: 'video/mp4' });
 
-    // Remux in the requested AAC audio stream (22050Hz stereo 73kbps) via server if available
+    // Compress & mux in the requested AAC audio stream (22050Hz stereo 73kbps) via server
     if (await isServerFfmpegAvailable(signal)) {
       try {
         onProgress?.({
-          percent: 98,
-          stage: 'Menambahkan audio AAC & finalisasi MP4...',
+          percent: 96,
+          stage: 'Mengompresi H.264 (297kbps) & audio AAC...',
           currentFrame: totalFrames,
           totalFrames,
         });
-        const res = await fetch('/api/export-mp4?format=mp4', {
+        const res = await fetch(`/api/export-mp4?format=mp4&fps=${fps}`, {
           method: 'POST',
           headers: { 'Content-Type': 'video/mp4' },
           body: rawVideoBlob,
@@ -174,8 +175,8 @@ async function exportViaWebCodecs(
         if (res.ok && res.headers.get('content-type')?.includes('video/')) {
           return await res.blob();
         }
-      } catch {
-        // Return raw video if audio remux endpoint is unreachable
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') throw err;
       }
     }
     return rawVideoBlob;
@@ -352,14 +353,37 @@ async function exportViaMediaRecorder(
   }
 
   recorder.stop();
-  const blob = await stopPromise;
+  const rawBlob = await stopPromise;
+
+  if (await isServerFfmpegAvailable(signal)) {
+    try {
+      onProgress?.({
+        percent: 96,
+        stage: 'Mengompresi H.264 (297kbps) & audio AAC...',
+        currentFrame: totalFrames,
+        totalFrames,
+      });
+      const res = await fetch(`/api/export-mp4?format=mp4&fps=${fps}`, {
+        method: 'POST',
+        headers: { 'Content-Type': rawBlob.type || 'video/mp4' },
+        body: rawBlob,
+        signal,
+      });
+      if (res.ok && res.headers.get('content-type')?.includes('video/')) {
+        return await res.blob();
+      }
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') throw err;
+    }
+  }
+
   onProgress?.({
     percent: 100,
     stage: 'Selesai',
     currentFrame: totalFrames,
     totalFrames,
   });
-  return blob;
+  return rawBlob;
 }
 
 export async function exportAnimationToMp4(opts: ExportMp4Options): Promise<Blob> {

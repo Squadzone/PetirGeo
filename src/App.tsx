@@ -24,7 +24,7 @@ const DEFAULT_STYLE: MapStyleConfig = {
   cameraMode: 'fly-to',
   aspectMode: '1:1',
   showHudOverlay: true,
-  hudOpacity: 0.48,
+  hudOpacity: 0.85,
   dwellSec: 1.0,
   flySec: 1.0,
 };

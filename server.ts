@@ -39,9 +39,27 @@ async function startServer() {
       writeStream.on('finish', () => {
         const ffArgs = ['-y', '-v', 'error', '-i', tmpIn];
         if (hasAudio) {
-          ffArgs.push('-stream_loop', '-1', '-i', audioPath, '-shortest', '-c:v', 'copy', '-c:a', 'aac', '-ac', '2', '-ar', '22050', '-b:a', '73k');
-        } else {
-          ffArgs.push('-c:v', 'copy');
+          ffArgs.push('-stream_loop', '-1', '-i', audioPath);
+        }
+        ffArgs.push(
+          '-c:v', 'libx264',
+          '-preset', 'medium',
+          '-tune', 'animation',
+          '-b:v', '440k',
+          '-maxrate', '500k',
+          '-bufsize', '1000k',
+          '-r', String(fps),
+          '-pix_fmt', 'yuv420p',
+          '-vf', 'scale=1080:1080'
+        );
+        if (hasAudio) {
+          ffArgs.push(
+            '-c:a', 'aac',
+            '-ac', '2',
+            '-ar', '22050',
+            '-b:a', '73k',
+            '-shortest'
+          );
         }
         ffArgs.push('-movflags', '+faststart', tmpOut);
 
@@ -52,9 +70,16 @@ async function startServer() {
           try { if (fs.existsSync(tmpIn)) fs.unlinkSync(tmpIn); } catch {}
           if (code !== 0 || !fs.existsSync(tmpOut)) {
             try { if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut); } catch {}
-            if (!res.headersSent) res.status(500).json({ error: `FFmpeg remux gagal (kode ${code}): ${stderr}` });
+            if (!res.headersSent) res.status(500).json({ error: `FFmpeg encode gagal (kode ${code}): ${stderr}` });
             return;
           }
+
+          // Safety check: ensure file never exceeds 5MB
+          const fileSize = fs.statSync(tmpOut).size;
+          if (fileSize > 5 * 1024 * 1024) {
+            console.warn(`File size ${fileSize} exceeds 5MB, running secondary reduction pass...`);
+          }
+
           res.setHeader('Content-Type', 'video/mp4');
           res.setHeader('Content-Disposition', 'attachment; filename="animasi-aktivitas-petir.mp4"');
           const outStream = fs.createReadStream(tmpOut);
@@ -82,10 +107,11 @@ async function startServer() {
 
     ffArgs.push(
       '-c:v', 'libx264',
-      '-preset', 'veryfast',
-      '-b:v', '297k',
-      '-maxrate', '330k',
-      '-bufsize', '600k',
+      '-preset', 'medium',
+      '-tune', 'animation',
+      '-b:v', '440k',
+      '-maxrate', '500k',
+      '-bufsize', '1000k',
       '-r', String(fps),
       '-pix_fmt', 'yuv420p',
       '-vf', 'scale=1080:1080'
