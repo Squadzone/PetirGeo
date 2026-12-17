@@ -1,0 +1,6 @@
+{
+  "name": "PetirGeo — Animator Peta Aktivitas Petir",
+  "description": "Aplikasi web peta interaktif analisis sambaran petir CSV dengan animasi kamera antarwilayah, highlight batas wilayah, dan ekspor video MP4.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

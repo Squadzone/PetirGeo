@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="12" fill="#0F172A"/>
+  <!-- Sensor tower / geophysical lightning mast -->
+  <path d="M22 54L30 22H34L42 54" stroke="#94A3B8" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M25.5 42H38.5M27.5 34H36.5" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+  <line x1="20" y1="54" x2="44" y2="54" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Electromagnetic detection arcs -->
+  <path d="M21 20C18.5 16.5 18.5 11.5 21 8" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M43 20C45.5 16.5 45.5 11.5 43 8" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M16 23C12 17.5 12 10.5 16 5" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M48 23C52 17.5 52 10.5 48 5" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Lightning bolt strike centered above mast -->
+  <path d="M35 6L25 21H32L29 33L40 17H33L35 6Z" fill="#FACC15" stroke="#FEF08A" stroke-width="1" stroke-linejoin="round"/>
+</svg>
