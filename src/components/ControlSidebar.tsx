@@ -139,33 +139,18 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
         </h2>
 
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600">Gerak Kamera</label>
-              <select
-                value={style.cameraMode}
-                onChange={(e) =>
-                  onChangeStyle({ cameraMode: e.target.value as MapStyleConfig['cameraMode'] })
-                }
-                className="w-full border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800"
-              >
-                <option value="fly-to">Fly-To Pan &amp; Zoom</option>
-                <option value="broadcast-static">Frame Statis Video</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600">Rasio Video MP4</label>
-              <select
-                value={style.aspectMode}
-                onChange={(e) =>
-                  onChangeStyle({ aspectMode: e.target.value as MapStyleConfig['aspectMode'] })
-                }
-                className="w-full border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800"
-              >
-                <option value="1:1">1:1 (800x800)</option>
-                <option value="16:9">16:9 (960x540)</option>
-              </select>
-            </div>
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-slate-600">Gerak Kamera</label>
+            <select
+              value={style.cameraMode}
+              onChange={(e) =>
+                onChangeStyle({ cameraMode: e.target.value as MapStyleConfig['cameraMode'] })
+              }
+              className="w-full border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800"
+            >
+              <option value="fly-to">Fly-To Pan &amp; Zoom</option>
+              <option value="broadcast-static">Frame Statis Video</option>
+            </select>
           </div>
 
           <label className="flex cursor-pointer items-center gap-2 border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs">

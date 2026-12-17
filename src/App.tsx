@@ -10,7 +10,7 @@ import { analyzeSpatialDataset, prepareGeoRegions, type RawGeoJsonCollection } f
 
 const SAMPLE_CSV_URL = '/assets/aistudio/27_Oktober_2465dbc5.csv';
 const GEOJSON_URL = '/data/indonesia-kabkota.geojson';
-const BMKG_LOGO_URL = '/assets/aistudio/logo-bmkg_18e138cc.png';
+const BMKG_LOGO_URL = '/assets/aistudio/logo-bmkg_18e138cc.png?v=white-text';
 
 const DEFAULT_STYLE: MapStyleConfig = {
   stationTitle: 'STASIUN GEOFISIKA KELAS I|DELI SERDANG',
@@ -264,7 +264,7 @@ export default function App() {
         totalDurationSec,
         style,
         bmkgLogoImg,
-        fps: 15,
+        fps: 30,
         signal: controller.signal,
         onProgress: (p) => {
           setExportState((prev) => ({

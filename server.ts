@@ -15,31 +15,95 @@ async function startServer() {
     res.sendStatus(204);
   });
 
-  // Stream concatenated JPEG frames (image2pipe) into ffmpeg -> H.264 MP4
+  // Stream concatenated JPEG frames (image2pipe) OR pre-encoded MP4 into ffmpeg -> H.264 + AAC MP4
   app.post('/api/export-mp4', (req, res) => {
     const fpsParam = Number(req.query.fps || 30);
     const fps = Number.isFinite(fpsParam) && fpsParam >= 10 && fpsParam <= 60 ? Math.round(fpsParam) : 30;
-    const tmpOut = path.join(os.tmpdir(), `petirgeo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp4`);
+    const isDirectMp4 = req.query.format === 'mp4' || req.headers['content-type'] === 'video/mp4';
+    const tmpOut = path.join(os.tmpdir(), `petirgeo-out-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp4`);
+    const audioPath = path.resolve(process.cwd(), 'public/assets/aistudio/AUD-20261217-WA0005_3abf36c4.mp3');
+    const hasAudio = fs.existsSync(audioPath);
 
-    const ff = spawn('ffmpeg', [
+    if (isDirectMp4) {
+      // Fast path: WebCodecs already encoded H.264 video at 297kbps 1080x1080 30fps.
+      // We remux in the requested AAC stereo 22050Hz 73kbps audio stream without re-encoding video.
+      const tmpIn = path.join(os.tmpdir(), `petirgeo-in-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp4`);
+      const writeStream = fs.createWriteStream(tmpIn);
+
+      req.pipe(writeStream);
+      writeStream.on('error', (err) => {
+        try { if (fs.existsSync(tmpIn)) fs.unlinkSync(tmpIn); } catch {}
+        if (!res.headersSent) res.status(500).json({ error: `Gagal menerima video: ${err.message}` });
+      });
+
+      writeStream.on('finish', () => {
+        const ffArgs = ['-y', '-v', 'error', '-i', tmpIn];
+        if (hasAudio) {
+          ffArgs.push('-stream_loop', '-1', '-i', audioPath, '-shortest', '-c:v', 'copy', '-c:a', 'aac', '-ac', '2', '-ar', '22050', '-b:a', '73k');
+        } else {
+          ffArgs.push('-c:v', 'copy');
+        }
+        ffArgs.push('-movflags', '+faststart', tmpOut);
+
+        const ff = spawn('ffmpeg', ffArgs);
+        let stderr = '';
+        ff.stderr.on('data', (d) => { stderr += d.toString(); });
+        ff.on('close', (code) => {
+          try { if (fs.existsSync(tmpIn)) fs.unlinkSync(tmpIn); } catch {}
+          if (code !== 0 || !fs.existsSync(tmpOut)) {
+            try { if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut); } catch {}
+            if (!res.headersSent) res.status(500).json({ error: `FFmpeg remux gagal (kode ${code}): ${stderr}` });
+            return;
+          }
+          res.setHeader('Content-Type', 'video/mp4');
+          res.setHeader('Content-Disposition', 'attachment; filename="animasi-aktivitas-petir.mp4"');
+          const outStream = fs.createReadStream(tmpOut);
+          outStream.pipe(res);
+          outStream.on('close', () => { try { fs.unlinkSync(tmpOut); } catch {} });
+          outStream.on('error', () => { try { fs.unlinkSync(tmpOut); } catch {} });
+        });
+      });
+      return;
+    }
+
+    // Fallback path: Client streamed JPEG frames directly (image2pipe)
+    const ffArgs = [
       '-y',
       '-v', 'error',
       '-f', 'image2pipe',
       '-vcodec', 'mjpeg',
       '-framerate', String(fps),
       '-i', 'pipe:0',
+    ];
+
+    if (hasAudio) {
+      ffArgs.push('-stream_loop', '-1', '-i', audioPath);
+    }
+
+    ffArgs.push(
       '-c:v', 'libx264',
       '-preset', 'veryfast',
-      '-crf', '28',
-      '-maxrate', '750k',
-      '-bufsize', '1500k',
-      '-g', String(fps * 3),
+      '-b:v', '297k',
+      '-maxrate', '330k',
+      '-bufsize', '600k',
+      '-r', String(fps),
       '-pix_fmt', 'yuv420p',
-      '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
-      '-movflags', '+faststart',
-      tmpOut,
-    ]);
+      '-vf', 'scale=1080:1080'
+    );
 
+    if (hasAudio) {
+      ffArgs.push(
+        '-c:a', 'aac',
+        '-ac', '2',
+        '-ar', '22050',
+        '-b:a', '73k',
+        '-shortest'
+      );
+    }
+
+    ffArgs.push('-movflags', '+faststart', tmpOut);
+
+    const ff = spawn('ffmpeg', ffArgs);
     let stderr = '';
     ff.stderr.on('data', (chunk) => {
       stderr += chunk.toString();
@@ -69,10 +133,10 @@ async function startServer() {
       const stream = fs.createReadStream(tmpOut);
       stream.pipe(res);
       stream.on('close', () => {
-        fs.unlink(tmpOut, () => {});
+        try { fs.unlinkSync(tmpOut); } catch {}
       });
       stream.on('error', () => {
-        fs.unlink(tmpOut, () => {});
+        try { fs.unlinkSync(tmpOut); } catch {}
       });
     });
   });

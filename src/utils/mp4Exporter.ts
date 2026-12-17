@@ -20,20 +20,20 @@ export interface ExportMp4Options {
   signal?: AbortSignal;
 }
 
-const WHATSAPP_TARGET_BITRATE_BPS = 650_000;
+const TARGET_BITRATE_BPS = 297_000;
 
-function getExportDimensions(aspectMode: '1:1' | '16:9'): { width: number; height: number } {
-  return aspectMode === '16:9' ? { width: 960, height: 540 } : { width: 800, height: 800 };
+function getExportDimensions(): { width: number; height: number } {
+  return { width: 1080, height: 1080 };
 }
 
 async function canUseWebCodecsH264(width: number, height: number, fps: number): Promise<boolean> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return false;
   try {
     const check = await VideoEncoder.isConfigSupported({
-      codec: 'avc1.42001f',
+      codec: 'avc1.420028',
       width,
       height,
-      bitrate: WHATSAPP_TARGET_BITRATE_BPS,
+      bitrate: TARGET_BITRATE_BPS,
       framerate: fps,
     });
     return Boolean(check.supported);
@@ -75,12 +75,12 @@ async function exportViaWebCodecs(
   });
 
   encoder.configure({
-    codec: 'avc1.42001f',
+    codec: 'avc1.420028',
     width,
     height,
-    bitrate: WHATSAPP_TARGET_BITRATE_BPS,
+    bitrate: TARGET_BITRATE_BPS,
     framerate: fps,
-    latencyMode: 'realtime',
+    latencyMode: 'quality',
   });
 
   const frameDurationUs = Math.round(1_000_000 / fps);
@@ -154,7 +154,31 @@ async function exportViaWebCodecs(
     ]);
     encoder.close();
     muxer.finalize();
-    return new Blob([target.buffer], { type: 'video/mp4' });
+    const rawVideoBlob = new Blob([target.buffer], { type: 'video/mp4' });
+
+    // Remux in the requested AAC audio stream (22050Hz stereo 73kbps) via server if available
+    if (await isServerFfmpegAvailable(signal)) {
+      try {
+        onProgress?.({
+          percent: 98,
+          stage: 'Menambahkan audio AAC & finalisasi MP4...',
+          currentFrame: totalFrames,
+          totalFrames,
+        });
+        const res = await fetch('/api/export-mp4?format=mp4', {
+          method: 'POST',
+          headers: { 'Content-Type': 'video/mp4' },
+          body: rawVideoBlob,
+          signal,
+        });
+        if (res.ok && res.headers.get('content-type')?.includes('video/')) {
+          return await res.blob();
+        }
+      } catch {
+        // Return raw video if audio remux endpoint is unreachable
+      }
+    }
+    return rawVideoBlob;
   } catch (err) {
     try {
       encoder.close();
@@ -275,7 +299,7 @@ async function exportViaMediaRecorder(
   const mimeType = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
   const stream = canvas.captureStream(fps);
   const recorder = mimeType
-    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: WHATSAPP_TARGET_BITRATE_BPS })
+    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: TARGET_BITRATE_BPS })
     : new MediaRecorder(stream);
 
   const chunks: BlobPart[] = [];
@@ -339,9 +363,9 @@ async function exportViaMediaRecorder(
 }
 
 export async function exportAnimationToMp4(opts: ExportMp4Options): Promise<Blob> {
-  const fps = opts.fps ?? 15;
-  const { width, height } = getExportDimensions(opts.style.aspectMode);
-  const totalFrames = Math.max(15, Math.ceil(opts.totalDurationSec * fps));
+  const fps = opts.fps ?? 30;
+  const { width, height } = getExportDimensions();
+  const totalFrames = Math.max(30, Math.ceil(opts.totalDurationSec * fps));
 
   // Pre-filter GeoJSON polygons once around overview bounds for fast frame rendering
   const [oMinLon, oMinLat, oMaxLon, oMaxLat] = opts.summary.overviewBounds;
