@@ -17,10 +17,10 @@ const DEFAULT_STYLE: MapStyleConfig = {
   mainTitle: 'INFORMASI AKTIVITAS PETIR',
   periodText: '',
   areaSubtitle: 'WILAYAH SUMATERA UTARA & SEKITARNYA',
-  footerStationName: 'STASIUN GEOFISIKA DELI SERDANG',
+  footerStationName: 'STASIUN GEOFISIKA KELAS I DELI SERDANG',
   footerAddress: 'JL. GEOFISIKA NO.1 TUNTUNGAN I, KEC. PANCURBATU, KAB. DELI SERDANG, SUMATERA UTARA',
   footerEmail: 'stageof.deliserdang@bmkg.go.id / geofisikatuntungan@gmail.com',
-  footerCopyright: 'Copyright © 2026 Stasiun Geofisika Deli Serdang',
+  footerCopyright: 'Copyright © 2026 Stasiun Geofisika Kelas I Deli Serdang',
   cameraMode: 'fly-to',
   aspectMode: '1:1',
   showHudOverlay: true,
@@ -264,7 +264,7 @@ export default function App() {
         totalDurationSec,
         style,
         bmkgLogoImg,
-        fps: 24,
+        fps: 15,
         signal: controller.signal,
         onProgress: (p) => {
           setExportState((prev) => ({
@@ -281,6 +281,7 @@ export default function App() {
       const ext = blob.type.includes('webm') ? 'webm' : 'mp4';
       const outName =
         fileNames.length > 1 ? `${baseLabel}_gabungan_animasi.${ext}` : `${baseLabel}_animasi.${ext}`;
+      const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -295,7 +296,7 @@ export default function App() {
         percent: 100,
         stage: 'Ekspor selesai',
         error: null,
-        lastSuccessName: outName,
+        lastSuccessName: `${outName} (${sizeMb} MB)`,
       });
     } catch (err) {
       if ((err as Error).name === 'AbortError') {

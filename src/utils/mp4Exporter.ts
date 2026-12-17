@@ -20,18 +20,20 @@ export interface ExportMp4Options {
   signal?: AbortSignal;
 }
 
+const WHATSAPP_TARGET_BITRATE_BPS = 650_000;
+
 function getExportDimensions(aspectMode: '1:1' | '16:9'): { width: number; height: number } {
-  return aspectMode === '16:9' ? { width: 1280, height: 720 } : { width: 1080, height: 1080 };
+  return aspectMode === '16:9' ? { width: 960, height: 540 } : { width: 800, height: 800 };
 }
 
 async function canUseWebCodecsH264(width: number, height: number, fps: number): Promise<boolean> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return false;
   try {
     const check = await VideoEncoder.isConfigSupported({
-      codec: 'avc1.420028',
+      codec: 'avc1.42001f',
       width,
       height,
-      bitrate: 5_000_000,
+      bitrate: WHATSAPP_TARGET_BITRATE_BPS,
       framerate: fps,
     });
     return Boolean(check.supported);
@@ -73,10 +75,10 @@ async function exportViaWebCodecs(
   });
 
   encoder.configure({
-    codec: 'avc1.420028',
+    codec: 'avc1.42001f',
     width,
     height,
-    bitrate: 5_000_000,
+    bitrate: WHATSAPP_TARGET_BITRATE_BPS,
     framerate: fps,
     latencyMode: 'realtime',
   });
@@ -122,10 +124,10 @@ async function exportViaWebCodecs(
       timestamp: i * frameDurationUs,
       duration: frameDurationUs,
     });
-    encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });
+    encoder.encode(frame, { keyFrame: i % (fps * 3) === 0 });
     frame.close();
 
-    if (i % 5 === 0) {
+    if (i % 3 === 0) {
       onProgress?.({
         percent: Math.round(((i + 1) / totalFrames) * 95),
         stage: 'Merender & mengenkode frame H.264...',
@@ -194,7 +196,7 @@ async function exportViaServerFfmpeg(
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(new Error('Gagal mengonversi frame canvas'))),
         'image/jpeg',
-        0.86
+        0.78
       );
     });
     chunks.push(new Uint8Array(await jpegBlob.arrayBuffer()));
@@ -273,7 +275,7 @@ async function exportViaMediaRecorder(
   const mimeType = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
   const stream = canvas.captureStream(fps);
   const recorder = mimeType
-    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 })
+    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: WHATSAPP_TARGET_BITRATE_BPS })
     : new MediaRecorder(stream);
 
   const chunks: BlobPart[] = [];
@@ -337,9 +339,9 @@ async function exportViaMediaRecorder(
 }
 
 export async function exportAnimationToMp4(opts: ExportMp4Options): Promise<Blob> {
-  const fps = opts.fps ?? 24;
+  const fps = opts.fps ?? 15;
   const { width, height } = getExportDimensions(opts.style.aspectMode);
-  const totalFrames = Math.max(24, Math.ceil(opts.totalDurationSec * fps));
+  const totalFrames = Math.max(15, Math.ceil(opts.totalDurationSec * fps));
 
   // Pre-filter GeoJSON polygons once around overview bounds for fast frame rendering
   const [oMinLon, oMinLat, oMaxLon, oMaxLat] = opts.summary.overviewBounds;

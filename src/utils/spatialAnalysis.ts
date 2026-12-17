@@ -147,10 +147,9 @@ export function pointInRegion(lon: number, lat: number, region: GeoRegion): bool
   return false;
 }
 
-export function classifyActivityLevel(count: number, maxCount: number, q65: number, q30: number): ActivityLevel {
-  if (maxCount <= 0 || count <= 0) return 'Rendah';
-  if (count >= Math.max(q65, Math.ceil(maxCount * 0.45))) return 'Tinggi';
-  if (count >= Math.max(q30, Math.ceil(maxCount * 0.12))) return 'Sedang';
+export function classifyActivityLevel(count: number): ActivityLevel {
+  if (count >= 4001) return 'Tinggi';
+  if (count >= 201) return 'Sedang';
   return 'Rendah';
 }
 
@@ -271,13 +270,6 @@ export function analyzeSpatialDataset(
     else byRegion.set(s.regionCode, [s]);
   }
 
-  const activeCountsSorted = Array.from(byRegion.values())
-    .map((arr) => arr.length)
-    .sort((a, b) => a - b);
-  const maxCount = activeCountsSorted[activeCountsSorted.length - 1] ?? 0;
-  const q65 = activeCountsSorted[Math.floor(activeCountsSorted.length * 0.65)] ?? 0;
-  const q30 = activeCountsSorted[Math.floor(activeCountsSorted.length * 0.30)] ?? 0;
-
   // Build stats for ALL 33 Kabupaten/Kota Sumatera Utara
   const allSumutStats: RegionStats[] = sumutRegions
     .map((reg) => {
@@ -308,7 +300,7 @@ export function analyzeSpatialDataset(
         peakBucketCount,
         maxCurrentA,
         avgErrorM: rStrikes.length > 0 ? Math.round(errSum / rStrikes.length) : 0,
-        activity: classifyActivityLevel(rStrikes.length, maxCount, q65, q30),
+        activity: classifyActivityLevel(rStrikes.length),
         buckets,
       };
     })

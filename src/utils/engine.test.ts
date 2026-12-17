@@ -4,8 +4,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as XLSX from 'xlsx';
 import { mergeLightningFiles, mergeParsedCsvFiles, parseLightningCsv, parseLightningXlsx } from './csvParser.ts';
-import { analyzeSpatialDataset, prepareGeoRegions, type RawGeoJsonCollection } from './spatialAnalysis.ts';
+import {
+  analyzeSpatialDataset,
+  classifyActivityLevel,
+  prepareGeoRegions,
+  type RawGeoJsonCollection,
+} from './spatialAnalysis.ts';
 import { buildCameraTimeline, evaluateCameraAtTime } from './cameraTimeline.ts';
+
+test('classifyActivityLevel uses fixed thresholds: 0-200 Rendah, 201-4000 Sedang, >=4001 Tinggi', () => {
+  assert.equal(classifyActivityLevel(0), 'Rendah');
+  assert.equal(classifyActivityLevel(200), 'Rendah');
+  assert.equal(classifyActivityLevel(201), 'Sedang');
+  assert.equal(classifyActivityLevel(4000), 'Sedang');
+  assert.equal(classifyActivityLevel(4001), 'Tinggi');
+  assert.equal(classifyActivityLevel(12500), 'Tinggi');
+});
 
 test('parseLightningCsv parses semicolon-delimited sample rows and handles polarity/jenis', () => {
   const sample = [

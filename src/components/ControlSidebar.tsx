@@ -129,27 +129,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
             ))}
           </div>
         )}
-
-        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
-          <div>
-            <div className="text-[10px] uppercase tracking-wider text-slate-500">Total CG Sumut</div>
-            <div data-testid="stat-total-strikes" className="font-mono-tabular text-sm font-bold text-slate-900">
-              {summary.totalCount.toLocaleString('id-ID')}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] uppercase tracking-wider text-slate-500">Baris Data</div>
-            <div data-testid="stat-raw-csv" className="font-mono-tabular text-sm font-bold text-slate-700">
-              {summary.rawCsvCount.toLocaleString('id-ID')}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] uppercase tracking-wider text-slate-500">Kab/Kota Aktif</div>
-            <div className="font-mono-tabular text-sm font-bold text-slate-900">
-              {summary.activeRegions.length}/{summary.tableRegions.length}
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* Section 2: Kamera & Gaya Video */}
@@ -183,8 +162,8 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
                 }
                 className="w-full border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800"
               >
-                <option value="1:1">1:1 (1080x1080)</option>
-                <option value="16:9">16:9 (1280x720)</option>
+                <option value="1:1">1:1 (800x800)</option>
+                <option value="16:9">16:9 (960x540)</option>
               </select>
             </div>
           </div>

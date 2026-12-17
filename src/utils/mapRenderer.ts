@@ -534,17 +534,17 @@ function drawFooterContactIcons(
     { kind: 'whatsapp' as const, label: '08116041720' },
     { kind: 'instagram' as const, label: 'stageof.deli.serdang' },
     { kind: 'globe' as const, label: 'bit.ly/BmkgDeliSerdang' },
-    { kind: 'facebook' as const, label: 'Stasiun Geofisika Deli Serdang' },
+    { kind: 'facebook' as const, label: 'Stasiun Geofisika Kelas I Deli Serdang' },
   ];
 
   const availW = Math.max(120, maxRightX - startX);
   let iconR = Math.max(3.5, unit * 0.0046);
   let textFontSize = Math.round(unit * 0.0110);
-  const minGap = Math.max(6, unit * 0.0085);
+  const minGap = Math.max(4.5, unit * 0.0068);
 
   ctx.font = `700 ${textFontSize}px ${serifFont}`;
   let iconBoxW = iconR * 2;
-  let textGap = Math.max(3.5, iconR * 0.78);
+  let textGap = Math.max(3.2, iconR * 0.74);
   let totalContentW = items.reduce(
     (sum, item) => sum + iconBoxW + textGap + ctx.measureText(item.label).width,
     0
@@ -553,12 +553,12 @@ function drawFooterContactIcons(
   // Auto-scale slightly if needed so all icons and text fit strictly inside maxRightX without overlap
   const requiredMinW = totalContentW + minGap * (items.length - 1);
   if (requiredMinW > availW) {
-    const scale = Math.max(0.72, (availW - minGap * (items.length - 1)) / Math.max(1, totalContentW));
-    iconR = Math.max(3.2, iconR * scale);
-    textFontSize = Math.max(8, Math.round(textFontSize * scale));
+    const scale = Math.max(0.64, (availW - minGap * (items.length - 1)) / Math.max(1, totalContentW));
+    iconR = Math.max(3.0, iconR * scale);
+    textFontSize = Math.max(7.5, Math.round(textFontSize * scale));
     ctx.font = `700 ${textFontSize}px ${serifFont}`;
     iconBoxW = iconR * 2;
-    textGap = Math.max(3, iconR * 0.72);
+    textGap = Math.max(2.8, iconR * 0.7);
     totalContentW = items.reduce(
       (sum, item) => sum + iconBoxW + textGap + ctx.measureText(item.label).width,
       0
@@ -567,7 +567,8 @@ function drawFooterContactIcons(
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const itemGap = Math.max(minGap * 0.8, Math.min(unit * 0.022, (availW - totalContentW) / (items.length - 1)));
+  const rawGap = (availW - totalContentW) / (items.length - 1);
+  const itemGap = Math.max(4, Math.min(unit * 0.020, rawGap));
 
   let cursorX = startX;
 
